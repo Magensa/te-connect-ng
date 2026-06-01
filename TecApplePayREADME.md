@@ -229,50 +229,33 @@ There are many options and styles available to assist with tailoring the Apple P
     - ```"te-connect-apple-pay-btn"```
     - When applying custom CSS - please be sure to adhere to [Apple's Guidelines](https://developer.apple.com/design/human-interface-guidelines/apple-pay/overview/buttons-and-marks)
 
-| Property Name | Type | Possible Values |
-|:--:|:--:|:--:|
-| ```buttonLanguage``` | ```string``` | [available button languages](https://developer.apple.com/documentation/apple_pay_on_the_web/applepaybuttonlocale) | 
-```buttonType``` | ```string``` | [available button types](https://developer.apple.com/documentation/apple_pay_on_the_web/applepaybuttontype) |
-| ```buttonStyles``` | ```string``` | ```'black'``` ```'white'``` ```'white-outline'``` [available button styles](https://developer.apple.com/documentation/apple_pay_on_the_web/applepaybuttonstyle)  |
-
-## CSS Considerations
-When the ```lib-tec-payment-request``` component mounts an Apple Pay button - it is wrapped in a ```<div>``` with the id of ```"te-connect-apple-pay-wrapper"```.  You can use this target to style the wrapper around the Apple Pay button, if needed.
-  
-<br />
+| Property Name | Type | Default Value | Possible Values |
+|:--:|:--:|:--:|:--:|
+| ```buttonLanguage``` | ```string``` | ```'en'``` | [available button languages](https://developer.apple.com/documentation/apple_pay_on_the_web/applepaybuttonlocale) | 
+| ```buttonType``` | ```string``` | ```'plain'``` | [available button types](https://developer.apple.com/documentation/apple_pay_on_the_web/applepaybuttontype) |
+| ```buttonStyle``` | ```string``` | ```'black'``` | ```'black'``` ```'white'``` ```'white-outline'``` [available button styles](https://developer.apple.com/documentation/apple_pay_on_the_web/applepaybuttonstyle) |
+| ```buttonWidth``` | ```string``` | ```'100%'``` | Any valid CSS width value (e.g., ```'200px'```, ```'50%'```) |
+| ```buttonHeight``` | ```string``` | ```'30px'``` | Any valid CSS height value (e.g., ```'40px'```, ```'3rem'```) |
+| ```buttonPadding``` | ```string``` | ```'0px'``` | Any valid CSS padding value (e.g., ```'10px'```, ```'5px 10px'```) |
+| ```buttonBorderRadius``` | ```string``` | ```'4px'``` | Any valid CSS border-radius value (e.g., ```'8px'```, ```'50%'```) |
+| ```buttonBoxSizing``` | ```string``` | ```'border-box'``` | ```'border-box'``` or ```'content-box'``` |
 
 # Apple Pay Example Implementation
-The below implementation utilizes most of the Apple Pay features, for a more complex example. Your application's specific implementation will differ according to your needs.  
+The below implementation utilizes most of the Apple Pay features, for a more complex example using Angular standalone components. Your application's specific implementation will differ according to your needs.  
 
-```app.module.ts```
+```main.ts```
 ```typescript
-import { BrowserModule } from '@angular/platform-browser';
-import { NgModule } from '@angular/core';
-import { TeConnectNgModule, TEConnect } from '@magensa/te-connect-ng';
-import { createTEConnect } from '@magensa/te-connect'
+import { bootstrapApplication } from '@angular/platform-browser';
+import { AppComponent } from './app/app.component';
 
-import { AppComponent } from './app.component';
-
-const TE_CONNECT: TEConnect = createTEConnect("__publicKeyGoesHere__", {
-    tecPaymentRequest: {
-        appleMerchantId: "__tecAppleMerchantId__"
-    }
-});
-
-@NgModule({
-  declarations: [AppComponent],
-  imports: [
-    BrowserModule,
-    TeConnectNgModule.forRoot(TE_CONNECT)
-  ],
-  providers: [],
-  bootstrap: [AppComponent]
-})
-export class AppModule { }
+bootstrapApplication(AppComponent).catch(err => console.error(err));
 ```
 
 ```app.component.ts```
 ```typescript
 import { Component } from '@angular/core';
+import { TEConnectInstance, TecPaymentRequestComponent } from '@magensa/te-connect-ng';
+import { createTEConnect, TEConnect } from '@magensa/te-connect';
 import { CanMakePaymentsResult } from 'dist/te-connect-ng/lib/consts/paymentRequestTypeDefs';
 import { 
     ApplePayPaymentRequest, 
@@ -291,24 +274,33 @@ import {
     ApplePayShippingMethodUpdate,
     ApplePayShippingContactUpdate,
     TecPaymentRequestOptions
-} from 'te-connect-ng';
+} from '@magensa/te-connect-ng';
 
 import { examplePaymentRequestObject } from './consts';
 
+const TE_CONNECT: TEConnect = createTEConnect("__publicKeyGoesHere__", {
+    tecPaymentRequest: {
+        appleMerchantId: "__tecAppleMerchantId__"
+    }
+});
+
 @Component({
   selector: 'app-root',
-  templateUrl: `
+  standalone: true,
+  imports: [TecPaymentRequestComponent],
+  providers: [
+    { provide: TEConnectInstance, useValue: TE_CONNECT }
+  ],
+  template: `
     <lib-tec-payment-request
-        [paymentRequestObject] = "prObject"
-        [confirmToken] = "confirmPaymentToken"
-        [cancelTransaction] = "cancelTrx"
-        [shippingMethodUpdate] = "shippingMethodHandler"
-        [paymentMethodSelection] = "paymentMethodHandler"
-        [shippingContactUpdate] = "shippingContactHandler"
-        [tecPaymentRequestOptions] = "tecPrOptions"
+        [paymentRequestObject]="prObject"
+        [confirmToken]="confirmPaymentToken"
+        [cancelTransaction]="cancelTrx"
+        [shippingMethodUpdate]="shippingMethodHandler"
+        [paymentMethodSelection]="paymentMethodHandler"
+        [shippingContactUpdate]="shippingContactHandler"
+        [tecPaymentRequestOptions]="tecPrOptions"
         (canMakePaymentsResult)="handleCanMakePaymentsResult($event)"
-
-
     ></lib-tec-payment-request>
   `,
   styleUrls: ['./app.component.scss']
